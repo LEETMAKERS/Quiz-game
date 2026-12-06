@@ -16,15 +16,22 @@ bool check_name(std::string &name, std::vector<Player> &players)
             return false;
         }
     }
+
     Serial.println(name.c_str());
     return true;
 }
 
-bool post_name(std::string &name, std::vector<Player> &players)
+bool post_name(std::string &name, std::vector<Player> &players, int player_id)
 {
     if (check_name(name, players))
     {
-        players.push_back({name, 0});
+        Player player_session;
+
+        player_session.name = name;
+        player_session.id = player_id;
+
+        players.push_back(player_session);
+
         return true;
     }
     return false;

@@ -8,6 +8,8 @@ std::vector<Player> players;
 const char* ssid = "QUIZ";
 const char* password = "quiz1337";
 
+int player_id = 0;
+
 void setup()
 {
 	Serial.begin(115200);
@@ -19,43 +21,6 @@ void setup()
 	}
 
     Serial.println("LittleFS mounted!");
-
-	File file = LittleFS.open("/test.txt", "w");
-
-	if (!file)
-	{
-		Serial.println("Can't open file");
-		return ;
-	}
-
-	// mock data
-	const char* json = R"rawliteral(
-	{
-	"players": [
-		{"id": 1, "name": "Mounir", "score": 9, "totalQuestions": 10},
-		{"id": 2, "name": "Youssef", "score": 8, "totalQuestions": 10},
-		{"id": 3, "name": "Amine", "score": 7, "totalQuestions": 10},
-		{"id": 4, "name": "Sara", "score": 10, "totalQuestions": 10},
-		{"id": 5, "name": "Adam", "score": 6, "totalQuestions": 10}
-	]
-	}
-	)rawliteral";
-
-	file.print(json);
-
-	file.close();
-
-	file = LittleFS.open("/test.txt", "r");
-
-	if (!file)
-	{
-		Serial.println("Can't open file");
-		return ;
-	}
-	 while (file.available()) {
-        Serial.write(file.read());
-    }
-	file.close();
 
 	WiFi.mode(WIFI_AP);
 
@@ -69,49 +34,47 @@ void setup()
 	Serial.println();
 	Serial.println(WiFi.softAPIP());
 
-	server.on("/api/data", HTTP_GET, []() {
-		File file = LittleFS.open("/test.txt", "r");
-
-		if (!file) {
-			server.send(404, "text/plain", "File not found");
-			return;
-		}
-
-		String content = file.readString();
-
-		file.close();
-
-		server.send(200, "text/plain", content);
-	});
-
 	server.on("/", HTTP_GET, []() {
 		serveFile("/index.html", "text/html", server);
 	});
-	server.on("/register", HTTP_GET, []() {
+
+	server.on("/quiz/register", HTTP_GET, []() {
 		serveFile("/register.html", "text/html", server);
 	});
 
-	server.on("/leader_board", HTTP_GET, []() {
+	server.on("/quiz/leader_board", HTTP_GET, []() {
 		serveFile("/board.html", "text/html", server);
 	});
-	server.on("/fetch.js", HTTP_GET, []() {
-		serveFile("/fetch.js", "application/javascript", server);
+
+	server.on("/quiz/results", HTTP_GET, []() {
+		// Need a page for the player's result
 	});
 
-	server.on("/post_score", HTTP_POST, []() {});
+	server.on("/quiz/answer", HTTP_POST, []() {
+		int id = std::atoi(server.arg("id").c_str());
+		
+		if  (players[id].question_index < 10)
+			players[id].question_index++;
+		else
+		{
+			server.send(200, "application/json",
+				"{\"status\":\"finished\", \"message\":\"Quiz completed! Redirecting to your results...\"}");
+		}
 
-	server.on("/post_name",  HTTP_POST, []() {
+		// check here if answer is correct or not and calculate the score accordingly
+	});
+
+	server.on("/quiz/post_name",  HTTP_POST, []() {
 		String requestBody = server.arg("plain").c_str();
 		requestBody.trim();
 		if (requestBody.isEmpty()) {
-		 	server.send(400, "application/json",
-		 				"{\"error\":\"Name is required\"}");
+		 	server.send(400, "application/json", "{\"error\":\"Name is required\"}");
 		 	return;
     	}
 
 		std::string name(requestBody.c_str());
 
-		if (!post_name(name, players))
+		if (!post_name(name, players, player_id))
 		{			
 			for (auto &player: players)
 			{
@@ -119,10 +82,10 @@ void setup()
 			}
 			server.send(409, "application/json","{\"error\":\"Player already exists\"}");
 		}
-		else 
+		else
 		{
-			server.send(201, "application/json",
-                "{\"message\":\"Player registered successfully\"}");
+			player_id++;
+			server.send(201, "text/plain", players[players.size() - 1].id.c_str());
 		}
 	});
 
