@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz - Player Registration</title>
+</head>
+<body>
+    <h1>Join the Quiz</h1>
+
+    <form id="nameForm">
+        <input
+            type="text"
+            id="playerName"
+            placeholder="Enter your name"
+            required
+            maxlength="30"
+        >
+        <button type="submit">Join</button>
+    </form>
+
+    <p id="output"></p>
+
+    <script>
+        const form = document.getElementById("nameForm");
+        const output = document.getElementById("output");
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+
+            const name = document.getElementById("playerName").value.trim();
+
+            if (!name) return;
+
+            try {
+                const response = await fetch("/post_name", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "text/plain"
+                    },
+                    body: name
+                });
+
+                const result = await response.json();
+
+                if (response.status === 409) {
+                    output.textContent = "This name is already taken!";
+                    return;
+                }
+
+                if (!response.ok) {
+                    throw new Error(result.error || "Something went wrong");
+                }
+
+                output.textContent = result.message || "Successfully registered!";
+
+            } catch (error) {
+                output.textContent = error.message;
+            }
+        });
+    </script>
+</body>
+</html>
+
+

@@ -1,0 +1,11 @@
+#pragma once
+#include <string>
+#include <vector>
+#include "player.hpp"
+#include <WebServer.h>
+#include <LittleFS.h>
+
+bool check_name(std::string &name, std::vector<Player> &players);
+void serveFile(const char* path, const char* contentType, WebServer &server);
+bool post_name(std::string &name, std::vector<Player> &players);
+
