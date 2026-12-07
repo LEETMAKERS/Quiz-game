@@ -52,9 +52,9 @@
                     throw new Error(result.error || "Something went wrong");
                 }
 
-                localStorage.setItem("playerId", result.id);
+                localStorage.setItem("playerId", result);
 
-                window.location.href = "/question.html";
+                window.location.href = "/quiz_page_test.html";
 
                 output.textContent = result;
 

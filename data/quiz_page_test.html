@@ -78,7 +78,7 @@
     const submitButton = document.getElementById("submitButton");
 
     let currentQuestion = null;
-    let questionIndex = 0;
+    let question_index = 0;
     let score = 0;
     let submitting = false;
 
@@ -110,8 +110,9 @@
             currentQuestion = data;
 
             questionElement.textContent = data.question;
+            question_index = data.question_index;
 
-            progressElement.textContent = `Question ${questionIndex + 1} / 10`;
+            progressElement.textContent = `Question ${question_index + 1} / 10`;
 
             // Shuffle the available answers.
             const choices = [data.right, ...data.wrong];
@@ -182,7 +183,7 @@
 
             if (data.status === "finished") {
                 score = data.score;
-                questionIndex = data.question_index;
+                question_index = data.question_index;
                 finishQuiz();
                 return;
             }
@@ -192,7 +193,7 @@
             }
 
             score = data.score;
-            questionIndex = data.question_index;
+            question_index = data.question_index;
 
             scoreElement.textContent = `Score: ${score}`;
             statusElement.textContent = data.correct

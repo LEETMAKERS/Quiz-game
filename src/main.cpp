@@ -74,7 +74,8 @@ void setup()
 			question = hard[players[id].selected_question];
 
 		JsonDocument doc;
-
+		
+		doc["question_index"] = players[id].question_index;
 		doc["points"] = question.points;
 		doc["question"] = question.question;
 		doc["right"] = question.right;
@@ -93,6 +94,8 @@ void setup()
 	server.on("/quiz/answer", HTTP_POST, []() {
 		int id = std::atoi(server.arg("id").c_str());
 		String answer = server.arg("plain");
+
+		Serial.println(id);
 
 		int question_id = players[id].selected_question;
 		bool correct = false;
