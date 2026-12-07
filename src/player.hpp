@@ -2,6 +2,8 @@
 #include <Arduino.h>
 #include <string>
 #include <vector>
+#include <LittleFS.h>
+#include <ArduinoJson.h>
 
 struct Player
 {
@@ -12,6 +14,9 @@ struct Player
     int questions[10];
     int question_index = 0;
 
+    int selected_question = -1;
+
     bool playing = true;
 };
 
+bool save_player(Player);

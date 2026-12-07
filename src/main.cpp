@@ -1,6 +1,8 @@
 #include <Arduino.h>
 #include <WiFi.h>
 #include "server.hpp"
+#include "questions.hpp"
+#include "player.hpp"
 
 WebServer server(80);
 std::vector<Player> players;
@@ -35,9 +37,8 @@ void setup()
 	Serial.println(WiFi.softAPIP());
 
 	server.on("/", HTTP_GET, []() {
-		serveFile("/index.html", "text/html", server);
 	});
-
+	
 	server.on("/quiz/register", HTTP_GET, []() {
 		serveFile("/register.html", "text/html", server);
 	});
@@ -45,26 +46,102 @@ void setup()
 	server.on("/quiz/leader_board", HTTP_GET, []() {
 		serveFile("/board.html", "text/html", server);
 	});
+	
+	server.on("/quiz_page_test.html", HTTP_GET, []() {
+		serveFile("/quiz_page_test.html", "text/html", server);
+	});
 
-	server.on("/quiz/results", HTTP_GET, []() {
-		// Need a page for the player's result
+	server.on("/quiz/question", HTTP_GET, []() {
+		int id = std::atoi(server.arg("id").c_str());
+
+		if (players[id].selected_question < 0)
+		{
+			if (players[id].question_index <= 3)
+				players[id].selected_question = random()%easy.size();
+			else if (players[id].question_index <= 6)
+				players[id].selected_question = random()%medium.size();
+			else
+				players[id].selected_question = random()%hard.size();
+		}
+
+		Question question;
+
+		if (players[id].question_index <= 3)
+			question = easy[players[id].selected_question];
+		else if (players[id].question_index <= 6)
+			question = medium[players[id].selected_question];
+		else
+			question = hard[players[id].selected_question];
+
+		JsonDocument doc;
+
+		doc["points"] = question.points;
+		doc["question"] = question.question;
+		doc["right"] = question.right;
+
+		JsonArray wrong = doc["wrong"].to<JsonArray>();
+
+		for (const auto& answer : question.wrong)
+			wrong.add(answer);
+
+		String response;
+		serializeJson(doc, response);
+
+		server.send(200, "application/json", response);
 	});
 
 	server.on("/quiz/answer", HTTP_POST, []() {
 		int id = std::atoi(server.arg("id").c_str());
-		
-		if  (players[id].question_index < 10)
-			players[id].question_index++;
+		String answer = server.arg("plain");
+
+		int question_id = players[id].selected_question;
+		bool correct = false;
+
+		if (players[id].question_index <= 3)
+		{
+			int points = easy[question_id].points;
+			std::string right_answer = easy[question_id].right;
+			correct = (right_answer == answer.c_str());
+			if (correct)
+				players[id].score += points;
+		}
+		else if (players[id].question_index <= 6)
+		{
+			int points = medium[question_id].points;
+			std::string right_answer = medium[question_id].right;
+			correct = (right_answer == answer.c_str());
+			if (correct)
+				players[id].score += points;
+		}
 		else
 		{
-			server.send(200, "application/json",
-				"{\"status\":\"finished\", \"message\":\"Quiz completed! Redirecting to your results...\"}");
+			int points = hard[question_id].points;
+			std::string right_answer = hard[question_id].right;
+			correct = (right_answer == answer.c_str());
+			if (correct)
+				players[id].score += points;
 		}
+		players[id].question_index++;
+		players[id].selected_question = -1;
 
-		// check here if answer is correct or not and calculate the score accordingly
+		JsonDocument doc;
+
+		doc["status"] = players[id].question_index >= 10 ? "finished" : "accepted";
+		doc["score"] = players[id].score;
+		doc["correct"] = correct;
+		doc["question_index"] = players[id].question_index;
+
+		if (players[id].question_index >= 10)
+			doc["message"] = "Quiz completed!";
+
+		String response;
+		serializeJson(doc, response);
+
+		server.send(200, "application/json", response);
 	});
 
-	server.on("/quiz/post_name",  HTTP_POST, []() {
+	server.on("/quiz/post_name",  HTTP_POST, []() 
+	{
 		String requestBody = server.arg("plain").c_str();
 		requestBody.trim();
 		if (requestBody.isEmpty()) {

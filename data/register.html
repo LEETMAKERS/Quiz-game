@@ -52,6 +52,10 @@
                     throw new Error(result.error || "Something went wrong");
                 }
 
+                localStorage.setItem("playerId", result.id);
+
+                window.location.href = "/question.html";
+
                 output.textContent = result;
 
             } catch (error) {
