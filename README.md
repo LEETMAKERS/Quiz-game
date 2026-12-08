@@ -1,4 +1,4 @@
-Simple quiz game for clubs fair.
+# Simple quiz game for clubs fair.
 
 ## Available endpoints
 
