@@ -1,0 +1,234 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 650px;
+            margin: 40px auto;
+            padding: 20px;
+            background: #f4f4f4;
+        }
+
+        .container {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+        }
+
+        .answer {
+            display: block;
+            padding: 12px;
+            margin: 10px 0;
+            background: #f1f1f1;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .answer:hover {
+            background: #e5e5e5;
+        }
+
+        button {
+            padding: 12px 20px;
+            margin-top: 15px;
+            cursor: pointer;
+        }
+
+        #status {
+            margin-top: 15px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Quiz</h1>
+
+    <p id="progress">Loading...</p>
+
+    <h2 id="question"></h2>
+
+    <div id="answers"></div>
+
+    <button id="submitButton" disabled>
+        Submit Answer
+    </button>
+
+    <p id="status"></p>
+    <p id="score"></p>
+
+</div>
+
+<script>
+    const playerId = localStorage.getItem("playerId");
+
+    const questionElement = document.getElementById("question");
+    const answersElement = document.getElementById("answers");
+    const progressElement = document.getElementById("progress");
+    const statusElement = document.getElementById("status");
+    const scoreElement = document.getElementById("score");
+    const submitButton = document.getElementById("submitButton");
+
+    let currentQuestion = null;
+    let question_index = 0;
+    let score = 0;
+    let submitting = false;
+
+    if (!playerId) {
+        window.location.href = "/quiz/register";
+    }
+
+    async function getQuestion() {
+        submitButton.disabled = true;
+        statusElement.textContent = "Loading question...";
+        answersElement.innerHTML = "";
+
+        try {
+            const response = await fetch(
+                `/quiz/question?id=${encodeURIComponent(playerId)}`
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.message || "Failed to load question");
+            }
+
+            if (data.status === "finished") {
+                finishQuiz();
+                return;
+            }
+
+            currentQuestion = data;
+
+            questionElement.textContent = data.question;
+            question_index = data.question_index;
+
+            progressElement.textContent = `Question ${question_index + 1} / 10`;
+
+            // Shuffle the available answers.
+            const choices = [data.right, ...data.wrong];
+
+            for (let i = choices.length - 1; i > 0; i--) 
+            {
+                const j = Math.floor(Math.random() * (i + 1));
+                [choices[i], choices[j]] = [choices[j], choices[i]];
+            }
+
+            choices.forEach(choice => {
+                const label = document.createElement("label");
+                label.className = "answer";
+
+                const radio = document.createElement("input");
+                radio.type = "radio";
+                radio.name = "answer";
+                radio.value = choice;
+
+                label.appendChild(radio);
+                label.appendChild(document.createTextNode(" " + choice));
+
+                answersElement.appendChild(label);
+            });
+
+            statusElement.textContent = "";
+            submitButton.disabled = false;
+
+        } catch (error) {
+            statusElement.textContent = error.message;
+        }
+    }
+
+    async function submitAnswer() {
+        if (submitting)
+            return;
+
+        const selected = document.querySelector(
+            'input[name="answer"]:checked'
+        );
+
+        if (!selected) {
+            statusElement.textContent = "Please select an answer.";
+            return;
+        }
+
+        submitting = true;
+        submitButton.disabled = true;
+        statusElement.textContent = "Submitting answer...";
+
+        try {
+            const response = await fetch(
+                `/quiz/answer?id=${encodeURIComponent(playerId)}`,
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "text/plain"
+                    },
+                    body: selected.value
+                }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.message || "Failed to submit answer");
+            }
+
+            if (data.status === "finished") {
+                score = data.score;
+                question_index = data.question_index;
+                finishQuiz();
+                return;
+            }
+
+            if (data.status !== "accepted") {
+                throw new Error(data.message || "Unexpected server response");
+            }
+
+            score = data.score;
+            question_index = data.question_index;
+
+            scoreElement.textContent = `Score: ${score}`;
+            statusElement.textContent = data.correct
+                ? "Correct!"
+                : "Incorrect!";
+
+            // Automatically load the next question.
+            await getQuestion();
+
+        } catch (error) {
+            statusElement.textContent = error.message;
+            submitButton.disabled = false;
+        } finally {
+            submitting = false;
+        }
+    }
+
+    function finishQuiz() {
+        questionElement.textContent = "Quiz completed!";
+        answersElement.innerHTML = "";
+
+        progressElement.textContent = "10 / 10 questions completed";
+
+        scoreElement.textContent = `Final score: ${score}`;
+        statusElement.textContent = "Congratulations!";
+
+        submitButton.disabled = true;
+
+        window.location.href = "/quiz/leader_board";
+    }
+
+    submitButton.addEventListener("click", submitAnswer);
+
+    getQuestion();
+</script>
+
+</body>
+</html>

@@ -16,15 +16,22 @@ bool check_name(std::string &name, std::vector<Player> &players)
             return false;
         }
     }
+
     Serial.println(name.c_str());
     return true;
 }
 
-bool post_name(std::string &name, std::vector<Player> &players)
+bool post_name(std::string &name, std::vector<Player> &players, int player_id)
 {
     if (check_name(name, players))
     {
-        players.push_back({name, 0});
+        Player player_session;
+
+        player_session.name = name;
+        player_session.id = player_id;
+
+        players.push_back(player_session);
+
         return true;
     }
     return false;
@@ -43,3 +50,28 @@ void serveFile(const char* path, const char* contentType, WebServer &server)
 	server.streamFile(file, contentType);
 	file.close();
 }
+
+JsonDocument get_players_scores()
+{
+    JsonDocument doc;
+
+    File file = LittleFS.open("/scores.json", "r");
+
+    if (!file)
+    {
+        Serial.println("Failed to open scores.json");
+        return doc;
+    }
+
+    DeserializationError error = deserializeJson(doc, file);
+    file.close();
+
+    if (error)
+    {
+        Serial.println("Failed to deserialize scores.json");
+        doc.clear();
+    }
+
+    return doc;
+}
+

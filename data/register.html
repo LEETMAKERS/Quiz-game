@@ -33,7 +33,7 @@
             if (!name) return;
 
             try {
-                const response = await fetch("/post_name", {
+                const response = await fetch("/quiz/post_name", {
                     method: "POST",
                     headers: {
                         "Content-Type": "text/plain"
@@ -41,7 +41,7 @@
                     body: name
                 });
 
-                const result = await response.json();
+                const result = await response.text();
 
                 if (response.status === 409) {
                     output.textContent = "This name is already taken!";
@@ -52,7 +52,11 @@
                     throw new Error(result.error || "Something went wrong");
                 }
 
-                output.textContent = result.message || "Successfully registered!";
+                localStorage.setItem("playerId", result);
+
+                window.location.href = "/quiz_page_test.html";
+
+                output.textContent = result;
 
             } catch (error) {
                 output.textContent = error.message;
