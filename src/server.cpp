@@ -50,3 +50,28 @@ void serveFile(const char* path, const char* contentType, WebServer &server)
 	server.streamFile(file, contentType);
 	file.close();
 }
+
+JsonDocument get_players_scores()
+{
+    JsonDocument doc;
+
+    File file = LittleFS.open("/scores.json", "r");
+
+    if (!file)
+    {
+        Serial.println("Failed to open scores.json");
+        return doc;
+    }
+
+    DeserializationError error = deserializeJson(doc, file);
+    file.close();
+
+    if (error)
+    {
+        Serial.println("Failed to deserialize scores.json");
+        doc.clear();
+    }
+
+    return doc;
+}
+

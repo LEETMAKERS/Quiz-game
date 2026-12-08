@@ -16,7 +16,11 @@ struct Player
 
     int selected_question = -1;
 
+    std::vector<int>    easy;
+    std::vector<int>    medium;
+    std::vector<int>    hard;
+
     bool playing = true;
 };
 
-bool save_player(Player);
+bool save_player(const Player& player);

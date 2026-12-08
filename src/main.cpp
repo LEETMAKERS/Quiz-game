@@ -12,6 +12,8 @@ const char* password = "quiz1337";
 
 int player_id = 0;
 
+
+
 void setup()
 {
 	Serial.begin(115200);
@@ -24,6 +26,7 @@ void setup()
 
     Serial.println("LittleFS mounted!");
 
+	WiFi.setHostname("quiz-leetmakers");
 	WiFi.mode(WIFI_AP);
 
 	if (!WiFi.softAP(ssid, password)) 
@@ -46,7 +49,16 @@ void setup()
 	server.on("/quiz/leader_board", HTTP_GET, []() {
 		serveFile("/board.html", "text/html", server);
 	});
-	
+
+	server.on("/quiz/scores", HTTP_GET, []() {
+		JsonDocument players = get_players_scores();
+
+		String response;
+		serializeJson(players, response);
+
+		server.send(200, "application/json", response);
+	});
+
 	server.on("/quiz_page_test.html", HTTP_GET, []() {
 		serveFile("/quiz_page_test.html", "text/html", server);
 	});
@@ -57,11 +69,35 @@ void setup()
 		if (players[id].selected_question < 0)
 		{
 			if (players[id].question_index <= 3)
-				players[id].selected_question = random()%easy.size();
+			{
+				int index = random()%easy.size();
+				while (std::find(players[id].easy.begin(), players[id].easy.end(), index) != players[id].easy.end())
+				{
+					index = random()%easy.size();
+				}	
+				players[id].selected_question = index;
+				players[id].easy.push_back(index);
+			}
 			else if (players[id].question_index <= 6)
-				players[id].selected_question = random()%medium.size();
+			{				
+				int index = random()%medium.size();
+				while (std::find(players[id].medium.begin(), players[id].medium.end(), index) != players[id].medium.end())				
+				{
+					index = random()%medium.size();
+				}	
+				players[id].selected_question = index;
+				players[id].medium.push_back(index);
+			}
 			else
-				players[id].selected_question = random()%hard.size();
+			{				
+				int index = random()%hard.size();
+				while (std::find(players[id].hard.begin(), players[id].hard.end(), index) != players[id].hard.end())				
+				{
+					index = random()%hard.size();
+				}
+				players[id].selected_question = index;
+				players[id].hard.push_back(index);
+			}
 		}
 
 		Question question;
@@ -135,7 +171,10 @@ void setup()
 		doc["question_index"] = players[id].question_index;
 
 		if (players[id].question_index >= 10)
+		{			
 			doc["message"] = "Quiz completed!";
+			save_player(players[id]);
+		}
 
 		String response;
 		serializeJson(doc, response);

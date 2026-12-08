@@ -1,13 +1,149 @@
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Leader board</title>
-</head>
-<body>
-    <pre id="output">Waiting for data...</pre>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Leaderboard</title>
 
-	<script src="fetch.js"> </script>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #f1f3f6;
+            margin: 0;
+            padding: 40px 20px;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 14px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        th {
+            background: #f8f9fa;
+        }
+
+        tr:first-child td {
+            font-weight: bold;
+        }
+
+        .rank {
+            width: 60px;
+        }
+
+        .score {
+            text-align: right;
+        }
+
+        #status {
+            text-align: center;
+            color: #777;
+            margin-top: 15px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>🏆 Quiz Leaderboard</h1>
+
+        <table>
+            <thead>
+                <tr>
+                    <th class="rank">Rank</th>
+                    <th>Player</th>
+                    <th class="score">Score</th>
+                </tr>
+            </thead>
+
+            <tbody id="leaderboard">
+                <tr>
+                    <td colspan="3">Loading scores...</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <p id="status"></p>
+    </div>
+
+    <script>
+        async function loadLeaderboard() {
+            const leaderboard = document.getElementById("leaderboard");
+            const status = document.getElementById("status");
+
+            try {
+                const response = await fetch("/quiz/scores");
+
+                if (!response.ok) {
+                    throw new Error("Failed to retrieve scores");
+                }
+
+                const data = await response.json();
+
+                // Sort players by score, highest first.
+                data.players.sort((a, b) => b.score - a.score);
+
+                leaderboard.innerHTML = "";
+
+                if (data.players.length === 0) {
+                    leaderboard.innerHTML =
+                        '<tr><td colspan="3">No scores yet.</td></tr>';
+                    return;
+                }
+
+                data.players.forEach((player, index) => {
+                    const row = document.createElement("tr");
+
+                    const rank = document.createElement("td");
+                    rank.textContent = index + 1;
+
+                    const name = document.createElement("td");
+                    name.textContent = player.name;
+
+                    const score = document.createElement("td");
+                    score.className = "score";
+                    score.textContent = player.score;
+
+                    row.append(rank, name, score);
+                    leaderboard.appendChild(row);
+                });
+
+                status.textContent = `${data.players.length} players`;
+
+            } catch (error) {
+                leaderboard.innerHTML =
+                    '<tr><td colspan="3">Unable to load leaderboard.</td></tr>';
+
+                status.textContent = error.message;
+                console.error(error);
+            }
+        }
+
+        document.addEventListener("DOMContentLoaded", loadLeaderboard);
+    </script>
 </body>
 </html>

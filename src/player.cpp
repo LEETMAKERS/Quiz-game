@@ -1,20 +1,34 @@
 
 #include "player.hpp"
 
-bool save_player(Player player)
+bool save_player(const Player& player)
 {
-    String path = "/player_" + String(player.id) + ".json";
+    JsonDocument doc;
 
-    File file = LittleFS.open(path, "w");
+    File file = LittleFS.open("/scores.json", "r");
+
+    if (file)
+    {
+        DeserializationError error = deserializeJson(doc, file);
+        file.close();
+
+        if (error)
+            return false;
+    }
+
+    if (doc["players"].isNull())
+        doc["players"].to<JsonArray>();
+
+    JsonArray records = doc["players"].as<JsonArray>();
+
+    JsonObject record = records.add<JsonObject>();
+    record["name"] = player.name;
+    record["score"] = player.score;
+
+    file = LittleFS.open("/scores.json", "w");
 
     if (!file)
         return false;
-
-    JsonDocument doc;
-
-    doc["player_id"] = player.id;
-    doc["score"] = player.score;
-    doc["completed"] = true;
 
     bool success = serializeJson(doc, file) > 0;
 
