@@ -1,5 +1,7 @@
 # Simple quiz game for clubs fair.
 
+# connect to 192.168.4.1 after connecting to esp32 wifi (name: Quiz, password: quiz1337)
+
 ## Available endpoints
 
 ### `GET /quiz/register`
